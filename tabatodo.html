@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tabata To-Do Timer</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px 24px 28px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+
+    .config-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 120px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    input[type="number"],
+    textarea {
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      font: inherit;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #d1d5db;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+
+    .section-title {
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 4px;
+    }
+
+    .current-task-card {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+    }
+
+    .current-task-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .phase-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+      color: #ffffff;
+    }
+
+    .phase-work {
+      background: #16a34a;
+    }
+
+    .phase-break {
+      background: #f97316;
+    }
+
+    .timer-display {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 8px 0;
+    }
+
+    .warning {
+      color: #b45309;
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .lists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .list-card {
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .list-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+    }
+
+    .summary {
+      margin-top: 16px;
+      padding: 10px 12px;
+      background: #ecfdf5;
+      border-radius: 10px;
+      border: 1px solid #bbf7d0;
+      font-size: 0.9rem;
+    }
+
+    .status-text {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: #4b5563;
+      min-height: 1.2em;
+    }
+
+    .error-text {
+      color: #b91c1c;
+      font-size: 0.9rem;
+      margin-top: 4px;
+      min-height: 1.2em;
+    }
+
+    #decisionBox {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #c4d7ff;
+      font-size: 0.9rem;
+      color: #374151;
+    }
+
+    #decisionButtons {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .config-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Tabata To-Do Timer</h1>
+    <p style="font-size:0.9rem; color:#4b5563; margin-top:0;">
+      Paste your to-do list (one item per line), choose how long to work and rest, then let the timer walk you through each task.
+      <br>
+      <span style="font-size:0.8rem; color:#6b7280;">
+        Keyboard: Space = Pause/Resume, S = Skip, D = Done, W = Won't Do, Y/N = Yes/No, 1/2 = More time / Move to end.
+      </span>
+    </p>
+
+    <!-- Configuration / Input -->
+    <div class="section-title">1. Enter Tasks & Settings</div>
+    <div class="field">
+      <label for="taskInput">Tasks (one per line)</label>
+      <textarea id="taskInput" placeholder="Example:
+Write project outline
+Reply to emails
+Clean up notes
+Plan tomorrow"></textarea>
+    </div>
+
+    <div class="config-row">
+      <div class="field">
+        <label for="workMinutes">Work duration per task (minutes)</label>
+        <input id="workMinutes" type="number" min="1" value="5">
+      </div>
+      <div class="field">
+        <label for="breakMinutes">Break between tasks (minutes)</label>
+        <input id="breakMinutes" type="number" min="0" value="1">
+      </div>
+      <div class="field" style="align-self:flex-end;">
+        <button id="startButton">Start Session</button>
+      </div>
+    </div>
+    <div id="configError" class="error-text"></div>
+
+    <!-- Current Task / Timer -->
+    <div class="section-title">2. Current Task & Timer</div>
+    <div class="current-task-card" id="currentTaskCard">
+      <div class="current-task-title">
+        <span id="currentTaskLabel">No session running.</span>
+        <span id="phasePill" class="phase-pill" style="display:none;"></span>
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div class="warning" id="warningText"></div>
+
+      <div class="controls-row">
+        <button id="pauseButton" class="btn-secondary" disabled>Pause</button>
+        <button id="skipButton" class="btn-secondary" disabled>Skip (send to end)</button>
+        <button id="doneButton" disabled>Done</button>
+        <button id="wontDoButton" class="btn-danger" disabled>Won't Do</button>
+        <button id="resetButton" class="btn-secondary" disabled>Reset Session</button>
+      </div>
+      <div class="status-text" id="statusText"></div>
+
+      <!-- Decision flow after auto timeout -->
+      <div id="decisionBox" style="display:none;">
+        <div id="decisionQuestion"></div>
+        <div id="decisionButtons">
+          <button id="decisionYesBtn">Yes, I completed it (Y)</button>
+          <button id="decisionNoBtn" class="btn-secondary">No (N)</button>
+          <button id="decisionMoreTimeBtn" style="display:none;">Another work block (1)</button>
+          <button id="decisionMoveEndBtn" class="btn-secondary" style="display:none;">Move to end of list (2)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lists -->
+    <div class="section-title">3. Task Lists</div>
+    <div class="lists-grid">
+      <div class="list-card">
+        <h3>Pending (rotation order)</h3>
+        <ul id="pendingList"></ul>
+      </div>
+      <div class="list-card">
+        <h3>Completed</h3>
+        <ul id="completedList"></ul>
+      </div>
+      <div class="list-card">
+        <h3>Won't Do</h3>
+        <ul id="wontDoList"></ul>
+      </div>
+    </div>
+
+    <div id="summaryBox" class="summary" style="display:none;"></div>
+  </div>
+
+  <script>
+    // ========= STATE =========
+    let pendingTasks = [];
+    let completedTasks = [];
+    let wontDoTasks = [];
+
+    let workDurationSeconds = 0;
+    let breakDurationSeconds = 0;
+
+    let timerId = null;
+    let remainingSeconds = 0;
+    let currentPhase = "idle"; // "idle" | "work" | "break" | "finished"
+    let isPaused = false;
+
+    // Decision state when a work block auto-ends without explicit action
+    // { task: string, step: "first"|"second", nextAction: "complete"|"repeat"|"toEnd"|null }
+    let decisionState = null;
+
+    // ========= ELEMENTS =========
+    const taskInputEl = document.getElementById("taskInput");
+    const workMinutesEl = document.getElementById("workMinutes");
+    const breakMinutesEl = document.getElementById("breakMinutes");
+    const startButton = document.getElementById("startButton");
+    const configErrorEl = document.getElementById("configError");
+
+    const currentTaskLabelEl = document.getElementById("currentTaskLabel");
+    const phasePillEl = document.getElementById("phasePill");
+    const timerDisplayEl = document.getElementById("timerDisplay");
+    const warningTextEl = document.getElementById("warningText");
+    const statusTextEl = document.getElementById("statusText");
+
+    const pauseButton = document.getElementById("pauseButton");
+    const skipButton = document.getElementById("skipButton");
+    const doneButton = document.getElementById("doneButton");
+    const wontDoButton = document.getElementById("wontDoButton");
+    const resetButton = document.getElementById("resetButton");
+
+    const pendingListEl = document.getElementById("pendingList");
+    const completedListEl = document.getElementById("completedList");
+    const wontDoListEl = document.getElementById("wontDoList");
+    const summaryBoxEl = document.getElementById("summaryBox");
+
+    const decisionBoxEl = document.getElementById("decisionBox");
+    const decisionQuestionEl = document.getElementById("decisionQuestion");
+    const decisionYesBtn = document.getElementById("decisionYesBtn");
+    const decisionNoBtn = document.getElementById("decisionNoBtn");
+    const decisionMoreTimeBtn = document.getElementById("decisionMoreTimeBtn");
+    const decisionMoveEndBtn = document.getElementById("decisionMoveEndBtn");
+
+    // ========= LOCAL STORAGE =========
+    const STORAGE_KEY = "tabataTodoSettings";
+
+    function saveSettings() {
+      try {
+        const data = {
+          tasksText: taskInputEl.value || "",
+          workMinutes: workMinutesEl.value || "5",
+          breakMinutes: breakMinutesEl.value || "1",
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.tasksText === "string") taskInputEl.value = data.tasksText;
+        if (data.workMinutes) workMinutesEl.value = data.workMinutes;
+        if (data.breakMinutes) breakMinutesEl.value = data.breakMinutes;
+      } catch (e) {
+        // ignore parse errors
+      }
+    }
+
+    // ========= HELPERS =========
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.6, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } catch (e) {
+        // Fail silently if audio can't play (e.g. autoplay blocked)
+      }
+    }
+
+    function renderLists() {
+      pendingListEl.innerHTML = "";
+      pendingTasks.forEach((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        pendingListEl.appendChild(li);
+      });
+
+      completedListEl.innerHTML = "";
+      completedTasks.forEach((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        completedListEl.appendChild(li);
+      });
+
+      wontDoListEl.innerHTML = "";
+      wontDoTasks.forEach((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        wontDoListEl.appendChild(li);
+      });
+    }
+
+    function updatePhaseUI() {
+      if (currentPhase === "work") {
+        phasePillEl.style.display = "inline-block";
+        phasePillEl.textContent = "Work";
+        phasePillEl.classList.remove("phase-break");
+        phasePillEl.classList.add("phase-work");
+      } else if (currentPhase === "break") {
+        phasePillEl.style.display = "inline-block";
+        phasePillEl.textContent = "Break";
+        phasePillEl.classList.remove("phase-work");
+        phasePillEl.classList.add("phase-break");
+      } else {
+        phasePillEl.style.display = "none";
+      }
+
+      const isRunning = currentPhase === "work" || currentPhase === "break";
+      pauseButton.disabled = !isRunning;
+      skipButton.disabled = currentPhase !== "work" || pendingTasks.length === 0;
+      doneButton.disabled = currentPhase !== "work" || pendingTasks.length === 0;
+      wontDoButton.disabled = currentPhase !== "work" || pendingTasks.length === 0;
+      resetButton.disabled = currentPhase === "idle";
+
+      pauseButton.textContent = isPaused ? "Resume" : "Pause";
+    }
+
+    function clearTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function clearDecisionUI() {
+      decisionState = null;
+      decisionBoxEl.style.display = "none";
+      decisionQuestionEl.textContent = "";
+      decisionMoreTimeBtn.style.display = "none";
+      decisionMoveEndBtn.style.display = "none";
+      decisionYesBtn.style.display = "inline-block";
+      decisionNoBtn.style.display = "inline-block";
+    }
+
+    function startTimer(durationSeconds, phase) {
+      clearTimer();
+      remainingSeconds = durationSeconds;
+      currentPhase = phase;
+      isPaused = false;
+      warningTextEl.textContent = "";
+      timerDisplayEl.textContent = formatTime(remainingSeconds);
+      updatePhaseUI();
+
+      if (phase === "work" && pendingTasks.length > 0) {
+        currentTaskLabelEl.textContent = pendingTasks[0];
+        statusTextEl.textContent = "Focus on this task until the timer ends, then enjoy your break.";
+      } else if (phase === "break") {
+        statusTextEl.textContent = "Take a break. Decide what to do with the last task if needed.";
+      }
+
+      if (phase !== "idle") {
+        resetButton.disabled = false;
+      }
+
+      timerId = setInterval(() => {
+        if (isPaused) return;
+
+        remainingSeconds -= 1;
+        timerDisplayEl.textContent = formatTime(remainingSeconds);
+
+        if (currentPhase === "work" && remainingSeconds === 60) {
+          warningTextEl.textContent = "⏳ 1 minute left on this task.";
+        }
+
+        if (remainingSeconds <= 0) {
+          clearTimer();
+          playBeep();
+          warningTextEl.textContent = "";
+          handlePhaseEnd();
+        }
+      }, 1000);
+    }
+
+    function startNextWork() {
+      if (pendingTasks.length === 0) {
+        finishSession();
+        return;
+      }
+      clearDecisionUI();
+      startTimer(workDurationSeconds, "work");
+    }
+
+    function finishSession() {
+      clearTimer();
+      clearDecisionUI();
+      currentPhase = "finished";
+      timerDisplayEl.textContent = "00:00";
+      currentTaskLabelEl.textContent = "Session finished.";
+      statusTextEl.textContent = "All tasks have been cycled through.";
+      warningTextEl.textContent = "";
+      updatePhaseUI();
+
+      const completedCount = completedTasks.length;
+      const wontDoCount = wontDoTasks.length;
+
+      summaryBoxEl.style.display = "block";
+      summaryBoxEl.innerHTML = `
+        <strong>Summary:</strong><br>
+        • Completed: ${completedCount} task${completedCount === 1 ? "" : "s"}<br>
+        • Won't Do: ${wontDoCount} task${wontDoCount === 1 ? "" : "s"}<br>
+        <span style="color:#4b5563; font-size:0.85rem;">
+          (Other tasks were worked on for their blocks but not explicitly marked.)
+        </span>
+      `;
+    }
+
+    function resetSession() {
+      clearTimer();
+      clearDecisionUI();
+      pendingTasks = [];
+      completedTasks = [];
+      wontDoTasks = [];
+      workDurationSeconds = 0;
+      breakDurationSeconds = 0;
+      remainingSeconds = 0;
+      currentPhase = "idle";
+      isPaused = false;
+
+      timerDisplayEl.textContent = "00:00";
+      currentTaskLabelEl.textContent = "No session running.";
+      warningTextEl.textContent = "";
+      statusTextEl.textContent = "";
+      summaryBoxEl.style.display = "none";
+      configErrorEl.textContent = "";
+
+      startButton.disabled = false;
+      taskInputEl.disabled = false;
+      workMinutesEl.disabled = false;
+      breakMinutesEl.disabled = false;
+
+      renderLists();
+      updatePhaseUI();
+    }
+
+    function createDecisionForCurrentTask() {
+      const currentTask = pendingTasks[0];
+      if (!currentTask) {
+        finishSession();
+        return;
+      }
+      decisionState = {
+        task: currentTask,
+        step: "first",
+        nextAction: null,
+      };
+      decisionBoxEl.style.display = "block";
+      decisionQuestionEl.textContent =
+        `Time's up for: "${currentTask}". Did you complete this task?`;
+      decisionYesBtn.style.display = "inline-block";
+      decisionNoBtn.style.display = "inline-block";
+      decisionMoreTimeBtn.style.display = "none";
+      decisionMoveEndBtn.style.display = "none";
+    }
+
+    function handlePhaseEnd() {
+      if (currentPhase === "work") {
+        // Work timer ended without explicit Done / Skip / Won't Do
+        if (!pendingTasks[0]) {
+          finishSession();
+          return;
+        }
+        createDecisionForCurrentTask();
+
+        if (breakDurationSeconds > 0) {
+          // Start break timer
+          startTimer(breakDurationSeconds, "break");
+        } else {
+          // No break: go into a "decision break" with no countdown
+          currentPhase = "break";
+          remainingSeconds = 0;
+          timerDisplayEl.textContent = "00:00";
+          updatePhaseUI();
+          statusTextEl.textContent = "Decide what to do with the last task.";
+        }
+      } else if (currentPhase === "break") {
+        // Break ended: only proceed if decision (if any) has been resolved
+        if (decisionState && !decisionState.nextAction) {
+          statusTextEl.textContent =
+            "Please answer the question about your last task before continuing.";
+          return;
+        }
+        if (pendingTasks.length === 0) {
+          finishSession();
+        } else {
+          startNextWork();
+        }
+      }
+    }
+
+    // ========= EVENT HANDLERS =========
+
+    startButton.addEventListener("click", () => {
+      configErrorEl.textContent = "";
+      summaryBoxEl.style.display = "none";
+
+      const rawText = taskInputEl.value || "";
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      if (lines.length === 0) {
+        configErrorEl.textContent = "Please enter at least one task.";
+        return;
+      }
+
+      const workMinutes = parseInt(workMinutesEl.value, 10);
+      const breakMinutes = parseInt(breakMinutesEl.value, 10);
+
+      if (isNaN(workMinutes) || workMinutes <= 0) {
+        configErrorEl.textContent = "Work duration must be at least 1 minute.";
+        return;
+      }
+      if (isNaN(breakMinutes) || breakMinutes < 0) {
+        configErrorEl.textContent = "Break duration cannot be negative.";
+        return;
+      }
+
+      // Save settings
+      saveSettings();
+
+      // Initialize state
+      pendingTasks = lines.slice();
+      completedTasks = [];
+      wontDoTasks = [];
+      workDurationSeconds = workMinutes * 60;
+      breakDurationSeconds = breakMinutes * 60;
+      currentPhase = "idle";
+      remainingSeconds = 0;
+      isPaused = false;
+      clearDecisionUI();
+
+      // Lock config while running
+      startButton.disabled = true;
+      taskInputEl.disabled = true;
+      workMinutesEl.disabled = true;
+      breakMinutesEl.disabled = true;
+
+      renderLists();
+      statusTextEl.textContent = "Session started. Get ready for your first task.";
+      summaryBoxEl.style.display = "none";
+
+      startNextWork();
+    });
+
+    pauseButton.addEventListener("click", () => {
+      if (currentPhase !== "work" && currentPhase !== "break") return;
+      isPaused = !isPaused;
+      pauseButton.textContent = isPaused ? "Resume" : "Pause";
+      statusTextEl.textContent = isPaused
+        ? "Timer paused."
+        : currentPhase === "work"
+          ? "Timer resumed. Keep going on this task."
+          : "Timer resumed. Enjoy your break.";
+    });
+
+    skipButton.addEventListener("click", () => {
+      if (currentPhase !== "work" || pendingTasks.length === 0) return;
+      const skipped = pendingTasks.shift();
+      pendingTasks.push(skipped);
+      renderLists();
+      statusTextEl.textContent = "Task skipped to the end of the list.";
+      clearTimer();
+      startNextWork();
+    });
+
+    doneButton.addEventListener("click", () => {
+      if (currentPhase !== "work" || pendingTasks.length === 0) return;
+      const doneTask = pendingTasks.shift();
+      completedTasks.push(doneTask);
+      renderLists();
+      statusTextEl.textContent = "Nice! Task marked as done.";
+      playBeep();
+
+      clearTimer();
+      clearDecisionUI();
+
+      if (pendingTasks.length === 0) {
+        finishSession();
+        return;
+      }
+
+      if (breakDurationSeconds > 0) {
+        startTimer(breakDurationSeconds, "break");
+      } else {
+        startNextWork();
+      }
+    });
+
+    wontDoButton.addEventListener("click", () => {
+      if (currentPhase !== "work" || pendingTasks.length === 0) return;
+      const removed = pendingTasks.shift();
+      wontDoTasks.push(removed);
+      renderLists();
+      statusTextEl.textContent = "Task moved to 'Won't Do'.";
+      playBeep();
+
+      clearTimer();
+      clearDecisionUI();
+
+      if (pendingTasks.length === 0) {
+        finishSession();
+        return;
+      }
+
+      if (breakDurationSeconds > 0) {
+        startTimer(breakDurationSeconds, "break");
+      } else {
+        startNextWork();
+      }
+    });
+
+    resetButton.addEventListener("click", () => {
+      resetSession();
+    });
+
+    // Decision buttons
+    decisionYesBtn.addEventListener("click", () => {
+      if (!decisionState || !pendingTasks[0]) return;
+      const currentTask = pendingTasks[0];
+      // Remove from pending if it's still at the front
+      if (currentTask === decisionState.task) {
+        pendingTasks.shift();
+      }
+      completedTasks.push(decisionState.task);
+      renderLists();
+      decisionState.nextAction = "complete";
+      statusTextEl.textContent = "Great! Marked as completed.";
+      // Keep break going; next work will start after break ends (or immediately if no break)
+      if (breakDurationSeconds === 0 && currentPhase === "break") {
+        // No break: move on right away
+        startNextWork();
+      }
+    });
+
+    decisionNoBtn.addEventListener("click", () => {
+      if (!decisionState) return;
+      decisionState.step = "second";
+      decisionQuestionEl.textContent =
+        `You didn't complete "${decisionState.task}". ` +
+        `Do you want another work block on it, or move it to the end of your list?`;
+      decisionYesBtn.style.display = "none";
+      decisionNoBtn.style.display = "none";
+      decisionMoreTimeBtn.style.display = "inline-block";
+      decisionMoveEndBtn.style.display = "inline-block";
+    });
+
+    decisionMoreTimeBtn.addEventListener("click", () => {
+      if (!decisionState || !pendingTasks[0]) return;
+      // Keep the task at the front; just mark the decision
+      decisionState.nextAction = "repeat";
+      statusTextEl.textContent = "Got it. You'll get another work block on this task after the break.";
+      if (breakDurationSeconds === 0 && currentPhase === "break") {
+        // No break configured: go straight into another work block
+        startNextWork();
+      }
+    });
+
+    decisionMoveEndBtn.addEventListener("click", () => {
+      if (!decisionState || !pendingTasks[0]) return;
+      const currentTask = pendingTasks[0];
+      if (currentTask === decisionState.task) {
+        const moved = pendingTasks.shift();
+        pendingTasks.push(moved);
+        renderLists();
+      }
+      decisionState.nextAction = "toEnd";
+      statusTextEl.textContent = "Okay. Task moved to the end of your list.";
+      if (breakDurationSeconds === 0 && currentPhase === "break") {
+        startNextWork();
+      }
+    });
+
+    // ========= KEYBOARD SHORTCUTS =========
+    document.addEventListener("keydown", (e) => {
+      const activeTag = document.activeElement.tagName;
+      // Don't steal keys while typing in inputs/textarea
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+
+      const key = e.key;
+
+      if (key === " ") {
+        // Space: pause/resume
+        if (!pauseButton.disabled) {
+          e.preventDefault();
+          pauseButton.click();
+        }
+      } else if (key === "s" || key === "S") {
+        if (!skipButton.disabled) {
+          e.preventDefault();
+          skipButton.click();
+        }
+      } else if (key === "d" || key === "D") {
+        if (!doneButton.disabled) {
+          e.preventDefault();
+          doneButton.click();
+        }
+      } else if (key === "w" || key === "W") {
+        if (!wontDoButton.disabled) {
+          e.preventDefault();
+          wontDoButton.click();
+        }
+      } else if (key === "y" || key === "Y") {
+        if (decisionBoxEl.style.display !== "none" &&
+            decisionYesBtn.style.display !== "none") {
+          e.preventDefault();
+          decisionYesBtn.click();
+        }
+      } else if (key === "n" || key === "N") {
+        if (decisionBoxEl.style.display !== "none" &&
+            decisionNoBtn.style.display !== "none") {
+          e.preventDefault();
+          decisionNoBtn.click();
+        }
+      } else if (key === "1") {
+        if (decisionBoxEl.style.display !== "none" &&
+            decisionMoreTimeBtn.style.display !== "none") {
+          e.preventDefault();
+          decisionMoreTimeBtn.click();
+        }
+      } else if (key === "2") {
+        if (decisionBoxEl.style.display !== "none" &&
+            decisionMoveEndBtn.style.display !== "none") {
+          e.preventDefault();
+          decisionMoveEndBtn.click();
+        }
+      }
+    });
+
+    // ========= INIT =========
+    loadSettings();
+    renderLists();
+    updatePhaseUI();
+  </script>
+</body>
+</html>
